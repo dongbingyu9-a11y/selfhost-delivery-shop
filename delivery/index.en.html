@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Self-hosted delivery shop · private deployment</title>
+<style>
+body{font:16px/1.7 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#1c1c1c;background:#fff;max-width:700px;margin:0 auto;padding:32px 18px 70px}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:16px;margin:28px 0 8px;border-left:3px solid #1c1c1c;padding-left:9px}
+p.sub{color:#6b6b6b;margin:0 0 6px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{border-bottom:1px solid #ececec;padding:9px 4px;vertical-align:top}
+td:first-child{width:34%;font-weight:600}
+ol{margin:6px 0;padding-left:20px}
+li{margin:4px 0}
+code{background:#f3f3f3;padding:1px 5px;border-radius:4px;font-size:14px}
+a{color:#1c1c1c}
+</style>
+</head>
+<body>
+<h1>Self-hosted delivery shop</h1>
+<p class="sub">One script, one server. Buyer pays against your QR code, you confirm, the key is issued automatically and expires on its own.</p>
+
+<h2>What you get</h2>
+<table>
+<tr><td>One command setup</td><td><code>sh install.sh</code> — Docker builds the image and starts the service. No Python setup, no systemd, no cron.</td></tr>
+<tr><td>Automatic delivery</td><td>Order page, payment QR code, admin page to confirm. The buyer sees their key the moment you press confirm.</td></tr>
+<tr><td>Expiry built in</td><td>Every key carries a validity period. Expired keys are revoked on their own.</td></tr>
+<tr><td>Ledger included</td><td>Total orders, total revenue, last 30 days, orders waiting for confirmation.</td></tr>
+<tr><td>No dependency on us</td><td>Source and config stay on your machine. We do not hold your keys, your money or your data.</td></tr>
+</table>
+
+<h2>How a sale runs</h2>
+<ol>
+<li>Buyer picks a product and gets an order ID.</li>
+<li>They scan your payment QR code and pay.</li>
+<li>You open the admin page and press confirm.</li>
+<li>The key is generated and the buyer picks it up with their order ID.</li>
+<li>When the validity period ends, the key stops working by itself.</li>
+</ol>
+
+<h2>Where the source is</h2>
+<p><a href="https://github.com/dongbingyu9-a11y/selfhost-delivery-shop">github.com/dongbingyu9-a11y/selfhost-delivery-shop</a><br>
+Read it before you trust it. It is a single Python file, no third-party packages.</p>
+
+<h2>What it costs to have it deployed for you</h2>
+<table>
+<tr><td>Single script</td><td>from 300</td></tr>
+<tr><td>API integration</td><td>from 800</td></tr>
+<tr><td>Deployment on your own machine</td><td>from 500</td></tr>
+<tr><td>Server review</td><td>200 per pass</td></tr>
+</table>
+<p class="sub">30% to start, the rest after you have checked it works. Prices are in RMB.</p>
+
+<h2>Write to me</h2>
+<p>peilinhire2933717071@euploading.com — tell me what you are selling and where it should run. I reply the same day.</p>
+<p>Chinese version of this page: <a href="https://peilin.online/delivery/">peilin.online/delivery</a></p>
+</body>
+</html>
