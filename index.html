@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交付台</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a;background:#fff}
+.wrap{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:#777;font-size:14px;margin:0 0 20px}
+nav{display:flex;gap:6px;border-bottom:1px solid #e5e5e5;margin-bottom:20px}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;font-size:15px;color:#777;cursor:pointer}
+nav button.on{color:#1a1a1a;border-bottom-color:#1a1a1a}
+.pane{display:none}.pane.on{display:block}
+.card{border:1px solid #e5e5e5;border-radius:8px;padding:14px;margin-bottom:10px}
+.card h3{margin:0 0 4px;font-size:16px}
+.price{font-size:22px;font-weight:600}
+.mut{color:#777;font-size:14px}
+input{font:inherit;border:1px solid #e5e5e5;border-radius:6px;padding:9px 10px;width:100%;margin:6px 0 10px}
+.btn{font:inherit;background:#1a1a1a;color:#fff;border:0;border-radius:6px;padding:10px 16px;cursor:pointer}
+.btn.gray{background:#eee;color:#333}
+.qr{width:220px;max-width:100%;border:1px solid #e5e5e5;border-radius:8px;padding:8px}
+pre{background:#f6f6f6;border-radius:6px;padding:10px;overflow:auto;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid #eee}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>交付台</h1>
+<p class="sub">扫码付款 · 自动发货 · 到期停用 · 账目自动记</p>
+<nav>
+  <button class="on" data-p="buy">买</button>
+  <button data-p="find">查单</button>
+  <button data-p="adm">管理</button>
+</nav>
+
+<section class="pane on" id="buy">
+  <div id="skus"></div>
+  <div class="card">
+    <h3>生成订单</h3>
+    <input id="buyer" placeholder="称呼（选填）">
+    <button class="btn" id="mk">生成订单</button>
+  </div>
+  <div class="card hide" id="paybox">
+    <h3>第 <span id="oid"></span> 号订单</h3>
+    <p class="mut">金额 <span id="amt"></span> 元。扫码付款，付完回“查单”看发货状态，发货后卡密会自动出现在那一页。</p>
+    <img class="qr" id="qr" src="/qr.png" alt="收款码">
+  </div>
+</section>
+
+<section class="pane" id="find">
+  <div class="card">
+    <h3>查订单</h3>
+    <input id="qid" placeholder="订单号，例如 O1a2b3c4d5e">
+    <button class="btn" id="qk">查询</button>
+    <div id="qres" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<section class="pane" id="adm">
+  <div class="card">
+    <h3>管理员口令</h3>
+    <input id="tok" type="password" placeholder="admin.token">
+    <button class="btn" id="ab">进入</button>
+    <div id="ledger" style="margin-top:12px"></div>
+  </div>
+</section>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+let SKU=null,cur=null;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');$('#'+b.dataset.p).classList.add('on');
+});
+function card(k,v,sel){
+  return '<div class="card" style="'+(sel?'border-color:#1a1a1a':'')+'"><h3>'+v.name+'</h3>'+
+  '<div class="price">'+v.price+' 元</div><div class="mut">有效期 '+v.days+' 天</div>'+
+  '<div style="margin-top:8px"><button class="btn" onclick="pick(&quot;'+k+'&quot;)">选这个</button></div></div>';
+}
+function draw(sel){
+  $('#skus').innerHTML=Object.entries(SKU).map(([k,v])=>card(k,v,k===sel)).join('');
+}
+fetch('/api/skus').then(r=>r.json()).then(j=>{SKU=j.skus;draw(null);});
+function pick(k){cur=k;draw(k);}
+$('#mk').onclick=async()=>{
+  if(!cur)return alert('先选一个商品');
+  const r=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({sku:cur,buyer:$('#buyer').value})});
+  const j=await r.json();
+  $('#paybox').classList.remove('hide');
+  $('#oid').textContent=j.order_id;$('#amt').textContent=j.price;
+};
+$('#qk').onclick=async()=>{
+  const id=$('#qid').value.trim();
+  if(!id)return;
+  const r=await fetch('/order/'+encodeURIComponent(id));
+  const j=await r.json();
+  if(!j.ok){$('#qres').innerHTML='<div class="mut">'+j.msg+'</div>';return;}
+  const o=j.order;
+  let h='<table><tr><th>商品</th><td>'+o.sku+'</td></tr>'+
+    '<tr><th>金额</th><td>'+o.price+' 元</td></tr>'+
+    '<tr><th>状态</th><td>'+(o.status==='delivered'?'已发货':'待付款')+'</td></tr></table>';
+  if(o.key)h+='<h3 style="margin-top:12px">卡密</h3><pre>'+o.key+'</pre>';
+  $('#qres').innerHTML=h;
+};
+$('#ab').onclick=async()=>{
+  const t=$('#tok').value.trim();
+  const r=await fetch('/api/ledger',{headers:{'X-Admin-Token':t}});
+  const j=await r.json();
+  if(!j.ok){$('#ledger').innerHTML='<div class="mut">'+j.msg+'</div>';return;}
+  let h='<table><tr><th>累计</th><td>'+j.total.n+' 笔 / '+j.total.s+' 元</td></tr>'+
+    '<tr><th>近 30 天</th><td>'+j.last30.n+' 笔 / '+j.last30.s+' 元</td></tr>'+
+    '<tr><th>待确认</th><td>'+j.pending+' 笔</td></tr></table>';
+  const pend=j.orders.filter(o=>o.status==='pending');
+  if(pend.length){
+    h+='<h3 style="margin-top:12px">待确认</h3><table>';
+    pend.forEach(o=>{h+='<tr><td>'+o.id+'</td><td>'+o.sku+'</td><td>'+o.price+' 元</td>'+
+      '<td><button class="btn gray" onclick="cf(this,&quot;'+o.id+'&quot;,&quot;'+o.sku+'&quot;,'+o.price+')">确认收款并发卡</button></td></tr>';});
+    h+='</table>';
+  }
+  $('#ledger').innerHTML=h;
+};
+async function cf(btn,id,sku,price){
+  const t=$('#tok').value.trim();
+  btn.disabled=true;
+  const r=await fetch('/api/confirm',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Admin-Token':t},
+    body:JSON.stringify({order_id:id,sku:sku,amount:price})});
+  const j=await r.json();
+  btn.textContent=j.ok?'已发货':'失败：'+j.msg;
+}
+</script>
+</body>
+</html>

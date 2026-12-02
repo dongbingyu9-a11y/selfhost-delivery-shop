@@ -1,0 +1,5 @@
+shop.db
+admin.token
+qr.png
+*.log
+__pycache__/
